@@ -33,7 +33,7 @@ jobs:
         run: |
           mkdir -v -p build/web
           godot --headless --verbose --path . --export-release "Web" "$(pwd)/build/web/index.html"
-          VER="${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
+          VER="${GITHUB_RUN_NUMBER}-$(echo "$GITHUB_SHA" | cut -c1-7)"
           sed -i "s/\"executable\":\"index\"/\"executable\":\"index?v=$VER\"/" build/web/index.html
           sed -i "s|src=\"index.js\"|src=\"index.js?v=$VER\"|" build/web/index.html
           sed -i "s|</head>|<script>if(!location.search.includes('v='))location.replace(location.pathname+'?v=$VER'+location.hash);</script></head>|" build/web/index.html
