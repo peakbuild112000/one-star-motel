@@ -376,6 +376,7 @@ func _build_lobby() -> void:
 	var code_row := HBoxContainer.new()
 	code_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var copy_btn := _button("COPY CODE", _on_copy_code)
+	copy_btn.name = "CopyBtn"
 	copy_btn.custom_minimum_size = Vector2(180, 40)
 	code_row.add_child(copy_btn)
 	v.add_child(code_row)
@@ -440,12 +441,23 @@ func _sync_ui() -> void:
 			hint.visible = show_touch
 
 	if _lobby_panel.visible:
-		_host_code_label.text = Net.room_code if Net.room_code != "" else "(solo practice)"
-		_lobby_info.text = "Share this invite code with friends. They join by pasting it." if Net.is_host() else "Waiting for host to start..."
+		var i_can_start := Net.is_host() or Net.mode == "none"
+		if Net.mode == "none":
+			_host_code_label.text = "(solo practice — no invite code)"
+			_lobby_info.text = "Solo practice. Click START SHIFT when you're ready."
+		elif Net.is_host():
+			_host_code_label.text = Net.room_code
+			_lobby_info.text = "Share this invite code with friends. They join by pasting it."
+		else:
+			_host_code_label.text = ""
+			_lobby_info.text = "You're in the motel. Waiting for the host to start the shift..."
 		_refresh_lobby_list()
 		var start_btn := _lobby_panel.find_child("StartBtn", true, false)
 		if start_btn:
-			start_btn.visible = Net.is_host() or state == State.HOSTING
+			start_btn.visible = i_can_start
+		var copy_btn := _lobby_panel.find_child("CopyBtn", true, false)
+		if copy_btn:
+			copy_btn.visible = Net.is_host()
 
 	if state == State.JOINING:
 		pass
