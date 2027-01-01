@@ -106,6 +106,17 @@ func _ready() -> void:
 	_connect_net()
 	_show_menu()
 	Sfx.set_music(false)
+	get_viewport().size_changed.connect(_fit_ui)
+	_fit_ui()
+
+
+func _fit_ui() -> void:
+	if _ui == null:
+		return
+	var vp := get_viewport_rect().size
+	var s := minf(minf(1.0, vp.x / W), vp.y / H)
+	_ui.scale = Vector2(s, s)
+	_ui.position = (vp - Vector2(W, H) * s) * 0.5
 
 
 func _connect_net() -> void:
@@ -174,7 +185,8 @@ func _publish_web_debug(delta: float) -> void:
 
 func _build_ui() -> void:
 	_ui = Control.new()
-	_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_ui.size = Vector2(W, H)
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ui)
 
@@ -1070,6 +1082,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			_pause_panel.visible = not _pause_panel.visible
 		elif _pause_panel.visible:
 			_pause_panel.visible = false
+
+	# Quick keyboard shortcuts (menus and lobby)
+	if event is InputEventKey and event.pressed and not event.echo and _ui_focus_free():
+		var k := event as InputEventKey
+		if state == State.MENU:
+			match k.keycode:
+				KEY_1: _on_host_pressed()
+				KEY_2: _on_join_menu_pressed()
+				KEY_3: _on_solo_pressed()
+				KEY_4: _on_how_pressed()
+		elif state == State.LOBBY or state == State.HOSTING:
+			if (k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER) and (Net.is_host() or Net.mode == "none"):
+				_on_start_pressed()
 
 	# Touch joystick (left side of screen)
 	if event is InputEventScreenTouch:
