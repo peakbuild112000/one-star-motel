@@ -33,10 +33,39 @@ jobs:
         run: |
           mkdir -v -p build/web
           godot --headless --verbose --path . --export-release "Web" "$(pwd)/build/web/index.html"
-          VER="${GITHUB_RUN_NUMBER}-$(echo "$GITHUB_SHA" | cut -c1-7)"
-          sed -i "s/\"executable\":\"index\"/\"executable\":\"index?v=$VER\"/" build/web/index.html
-          sed -i "s|src=\"index.js\"|src=\"index.js?v=$VER\"|" build/web/index.html
-          sed -i "s|</head>|<script>if(!location.search.includes('v='))location.replace(location.pathname+'?v=$VER'+location.hash);</script></head>|" build/web/index.html
+          export VER="${GITHUB_RUN_NUMBER}-$(echo "$GITHUB_SHA" | cut -c1-7)"
+          python3 - <<'PY'
+          import os
+          ver = os.environ["VER"]
+          p = "build/web/index.html"
+          html = open(p, encoding="utf-8").read()
+          bust = r"""
+          <script>
+          // GitHub Pages caches assets for ~10 minutes. Force a network reload for the
+          // pack/WASM so a fresh deploy never mixes with a stale browser-cached build.
+          (function () {
+            const v = %r;
+            const origFetch = window.fetch.bind(window);
+            window.fetch = function (input, init) {
+              const url = typeof input === 'string' ? input : (input && input.url) || '';
+              if (/(^|\/)(index\.wasm|index\.pck)(\?|$)/.test(url)) {
+                const sep = url.includes('?') ? '&' : '?';
+                const busted = url + sep + 'v=' + v;
+                input = typeof input === 'string' ? busted : new Request(busted, input);
+                init = Object.assign({}, init, { cache: 'reload' });
+              }
+              return origFetch(input, init);
+            };
+          })();
+          </script>
+          """ % ver
+          marker = '<script src="index.js"></script>'
+          assert marker in html, "index.js script tag not found"
+          html = html.replace(marker, bust + "\n\t\t" + marker, 1)
+          html = html.replace("</head>", "<script>if(!location.search.includes('v='))location.replace(location.pathname+'?v='+" + repr(ver) + "+location.hash);</script></head>", 1)
+          open(p, "w", encoding="utf-8").write(html)
+          print("cache-bust injected", ver)
+          PY
 
       - name: Upload build
         uses: actions/upload-artifact@v4
