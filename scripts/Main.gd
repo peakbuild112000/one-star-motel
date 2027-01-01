@@ -71,6 +71,7 @@ var _pending_start := false
 var _last_status := "Welcome to the worst motel on Earth."
 var _shift_banner := ""
 var _shift_banner_t := 0.0
+var _web_dbg_timer := 0.0
 
 # input
 var _input_dir := Vector2.ZERO
@@ -147,6 +148,26 @@ func _process(delta: float) -> void:
 	_update_particles(real_delta)
 	queue_redraw()
 	_sync_ui()
+	if OS.has_feature("web"):
+		_publish_web_debug(real_delta)
+
+
+func _publish_web_debug(delta: float) -> void:
+	_web_dbg_timer -= delta
+	if _web_dbg_timer > 0.0:
+		return
+	_web_dbg_timer = 0.25
+	var start_btn := _lobby_panel.find_child("StartBtn", true, false)
+	var payload := {
+		"state": state,
+		"net_mode": Net.mode,
+		"lobby_info": _lobby_info.text,
+		"start_visible": start_btn.visible if start_btn else false,
+		"lobby_visible": _lobby_panel.visible,
+		"menu_visible": _menu_panel.visible,
+		"status": _last_status,
+	}
+	JavaScriptBridge.eval("window.__osm = " + JSON.stringify(payload))
 
 
 # ---------------- UI ----------------
