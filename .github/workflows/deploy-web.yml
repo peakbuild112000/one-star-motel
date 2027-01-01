@@ -36,7 +36,7 @@ jobs:
           VER="${GITHUB_RUN_NUMBER}-$(echo "$GITHUB_SHA" | cut -c1-7)"
           # GitHub Pages caches assets for ~10 min. Force fresh pck/wasm loads and
           # redirect old cached index.html to a versioned URL. Keep executable="index".
-          sed -i "s|<script src=\"index.js\"></script>|<script>(function(){var v='$VER';var f=window.fetch.bind(window);window.fetch=function(i,n){var u=typeof i==='string'?i:(i&&i.url)||'';if(u.indexOf('index.wasm')>-1||u.indexOf('index.pck')>-1){var b=u+(u.indexOf('?')>-1?'&':'?')+'v='+v;i=typeof i==='string'?b:new Request(b,i);n=Object.assign({},n,{cache:'reload'});}return f(i,n);};})();</script><script src=\"index.js\"></script>|" build/web/index.html
+          sed -i "s|<script src=\"index.js\"></script>|<script>(function(){var v='$VER';var f=window.fetch.bind(window);window.fetch=function(i,n){var u=typeof i==='string'?i:(i\&\&i.url)||'';if(u.indexOf('index.wasm')>-1||u.indexOf('index.pck')>-1){var b=u+(u.indexOf('?')>-1?'\&':'?')+'v='+v;i=typeof i==='string'?b:new Request(b,i);n=Object.assign({},n,{cache:'reload'});}return f(i,n);};})();</script><script src=\"index.js\"></script>|" build/web/index.html
           sed -i "s|</head>|<script>if(!location.search.includes('v='))location.replace(location.pathname+'?v=$VER'+location.hash);</script></head>|" build/web/index.html
 
       - name: Upload build
