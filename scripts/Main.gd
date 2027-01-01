@@ -168,13 +168,6 @@ func _publish_web_debug(delta: float) -> void:
 	if _web_dbg_timer > 0.0:
 		return
 	_web_dbg_timer = 0.25
-	var cmd := str(JavaScriptBridge.eval("window.__osm_cmd || ''", true))
-	if cmd != "":
-		JavaScriptBridge.eval("window.__osm_cmd = ''")
-		match cmd:
-			"solo": _on_solo_pressed()
-			"start": _on_start_pressed()
-			"host": _on_host_pressed()
 	var start_btn := _lobby_panel.find_child("StartBtn", true, false)
 	var payload := {
 		"state": state,
