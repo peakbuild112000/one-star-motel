@@ -36,8 +36,14 @@ jobs:
           VER="${GITHUB_RUN_NUMBER}-$(echo "$GITHUB_SHA" | cut -c1-7)"
           # GitHub Pages caches assets for ~10 min. Force fresh pck/wasm loads and
           # redirect old cached index.html to a versioned URL. Keep executable="index".
-          sed -i "s|<script src=\"index.js\"></script>|<script>(function(){var v='$VER';var f=window.fetch.bind(window);window.fetch=function(i,n){var u=typeof i==='string'?i:(i\&\&i.url)||'';if(u.indexOf('index.wasm')>-1||u.indexOf('index.pck')>-1){var b=u+(u.indexOf('?')>-1?'\&':'?')+'v='+v;i=typeof i==='string'?b:new Request(b,i);n=Object.assign({},n,{cache:'reload'});}return f(i,n);};})();</script><script src=\"index.js\"></script>|" build/web/index.html
-          sed -i "s|</head>|<script>if(!location.search.includes('v='))location.replace(location.pathname+'?v=$VER'+location.hash);</script></head>|" build/web/index.html
+          export VER
+          awk 'BEGIN{v=ENVIRON["VER"]}
+          {
+            line=$0
+            gsub(/<script src="index.js"><\/script>/, "<script>(function(){var v=\x27" v "\x27;var f=window.fetch.bind(window);window.fetch=function(i,n){var u=typeof i===\x27string\x27?i:(i?i.url:\x27\x27);if(u.indexOf(\x27index.wasm\x27)>-1||u.indexOf(\x27index.pck\x27)>-1){var b=u+\x27?v=\x27+v;i=typeof i===\x27string\x27?b:new Request(b,i);n=Object.assign({},n,{cache:\x27reload\x27});}return f(i,n);};})();</script><script src=\"index.js\"></script>", line)
+            gsub(/<\/head>/, "<script>if(!location.search.includes(\x27v=\x27))location.replace(location.pathname+\x27?v=\x27+\x27" v "\x27+location.hash);</script></head>", line)
+            print line
+          }' build/web/index.html > build/web/index.html.tmp && mv build/web/index.html.tmp build/web/index.html
 
       - name: Upload build
         uses: actions/upload-artifact@v4
